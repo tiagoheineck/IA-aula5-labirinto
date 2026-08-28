@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quem Mexeu no Meu Queijo? - Visualizador de Busca Não Informada (IA)</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <!-- Google Fonts & FontAwesome Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- HEADER TEMÁTICO -->
+        <header class="main-header">
+            <div class="header-content">
+                <div class="logo-area">
+                    <span class="cheese-icon">🧀</span>
+                    <div>
+                        <h1>Quem Mexeu no Meu Queijo?</h1>
+                        <p class="subtitle">Laboratório Didático de Inteligência Artificial — Busca Não Informada (BFS, DFS, UCS)</p>
+                    </div>
+                </div>
+                <div class="book-quote-card" id="quoteCard">
+                    <i class="fa-solid fa-quote-left quote-icon"></i>
+                    <span id="quoteText">"O que você faria se não tivesse medo?"</span>
+                    <span class="quote-author">— Kip (Haw), na parede do Labirinto</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- BARRA DE PAINEL DE CONTROLE PRINCIPAL -->
+        <section class="control-panel">
+            <!-- SELEÇÃO DE ALGORITMO -->
+            <div class="control-group">
+                <label><i class="fa-solid fa-brain"></i> Algoritmo de Busca:</label>
+                <div class="btn-toggle-group">
+                    <button class="btn-algo active" data-algo="bfs">
+                        <span class="algo-badge">FIFO</span>
+                        <strong>BFS</strong>
+                        <small>Largura</small>
+                    </button>
+                    <button class="btn-algo" data-algo="dfs">
+                        <span class="algo-badge">LIFO</span>
+                        <strong>DFS</strong>
+                        <small>Profundidade</small>
+                    </button>
+                    <button class="btn-algo" data-algo="ucs">
+                        <span class="algo-badge">g(n)</span>
+                        <strong>UCS</strong>
+                        <small>Custo Uniforme</small>
+                    </button>
+                </div>
+            </div>
+
+            <!-- SELEÇÃO DE PRESETS / CENÁRIOS -->
+            <div class="control-group">
+                <label><i class="fa-solid fa-map-location-dot"></i> Cenário / Preset:</label>
+                <select id="presetSelect" class="styled-select">
+                    <option value="classic">1. O Labirinto Clássico do Livro (Posto C ➔ Posto N)</option>
+                    <option value="terrain">2. Terreno Difícil (BFS vs UCS - Passo vs Custo)</option>
+                    <option value="dfstrap">3. A Armadilha de Profundidade (DFS Trap)</option>
+                    <option value="custom">4. Labirinto Personalizado (Desenhar)</option>
+                </select>
+            </div>
+
+            <!-- FERRAMENTAS DE EDIÇÃO DE MAPA -->
+            <div class="control-group" id="editorToolsGroup">
+                <label><i class="fa-solid fa-pen-ruler"></i> Ferramenta de Edição:</label>
+                <div class="btn-toggle-group">
+                    <button class="btn-tool active" data-tool="wall" title="Criar ou remover paredes">
+                        🧱 Parede
+                    </button>
+                    <button class="btn-tool" data-tool="weight" title="Criar corredor com obstáculo/escuridão (Custo = 5)">
+                        ⚠️ Terreno (Custo 5)
+                    </button>
+                    <button class="btn-tool" data-tool="start" title="Posicionar Kip (Início)">
+                        🐀 Início (Kip)
+                    </button>
+                    <button class="btn-tool" data-tool="goal" title="Posicionar Posto N (Queijo)">
+                        🧀 Meta (Posto N)
+                    </button>
+                    <button class="btn-tool" data-tool="clear" title="Limpar células">
+                        🧹 Limpar
+                    </button>
+                </div>
+            </div>
+
+            <!-- CONTROLES DE ANIMAÇÃO -->
+            <div class="control-group action-controls">
+                <label><i class="fa-solid fa-play"></i> Simulação:</label>
+                <div class="button-bar">
+                    <button id="btnPlayPause" class="btn-action primary">
+                        <i class="fa-solid fa-play"></i> <span id="lblPlayPause">Iniciar</span>
+                    </button>
+                    <button id="btnStepBack" class="btn-action secondary" title="Voltar 1 passo">
+                        <i class="fa-solid fa-rotate-left"></i> Recuar
+                    </button>
+                    <button id="btnStepForward" class="btn-action secondary" title="Avançar 1 passo">
+                        <i class="fa-solid fa-step-forward"></i> Avançar
+                    </button>
+                    <button id="btnReset" class="btn-action danger" title="Reiniciar exploração">
+                        <i class="fa-solid fa-rotate"></i> Reset
+                    </button>
+                </div>
+            </div>
+
+            <!-- CONTROLE DE VELOCIDADE -->
+            <div class="control-group speed-control">
+                <label for="speedSlider">
+                    <i class="fa-solid fa-gauge-high"></i> Velocidade: <span id="speedVal">1.0x</span>
+                </label>
+                <input type="range" id="speedSlider" min="0.2" max="3" step="0.2" value="1.0">
+            </div>
+        </section>
+
+        <!-- ÁREA PRINCIPAL: MAPA + PAINÉIS INSPETORES -->
+        <main class="workspace">
+            <!-- PAINEL DA GRADE / LABIRINTO -->
+            <section class="grid-section card">
+                <div class="card-header">
+                    <h2><i class="fa-solid fa-border-all"></i> Labirinto do Queijo</h2>
+                    <div class="legend">
+                        <span class="legend-item"><span class="box start"></span> Início (Kip)</span>
+                        <span class="legend-item"><span class="box goal"></span> Meta (Posto N)</span>
+                        <span class="legend-item"><span class="box wall"></span> Parede</span>
+                        <span class="legend-item"><span class="box weight"></span> Terreno (Custo 5)</span>
+                        <span class="legend-item"><span class="box frontier"></span> Fronteira</span>
+                        <span class="legend-item"><span class="box visited"></span> Visitado</span>
+                        <span class="legend-item"><span class="box path"></span> Caminho Solução</span>
+                    </div>
+                </div>
+
+                <div class="grid-wrapper">
+                    <div id="gridContainer" class="grid-container"></div>
+                </div>
+
+                <div class="grid-footer-info">
+                    <div class="info-tag" id="currentStepTag">Passo: <strong>0</strong></div>
+                    <div class="info-tag" id="nodesExpandedTag">Nós Expandidos: <strong>0</strong></div>
+                    <div class="info-tag" id="frontierSizeTag">Tam. Fronteira: <strong>0</strong></div>
+                    <div class="info-tag" id="pathCostTag">Custo do Caminho g(n): <strong>--</strong></div>
+                </div>
+            </section>
+
+            <!-- SIDEBAR: INSPETOR E LOGS DIDÁTICOS -->
+            <aside class="sidebar-section">
+                <!-- INSPETOR DA ESTRUTURA DE DADOS (FRONTEIRA) -->
+                <section class="card inspector-card">
+                    <div class="card-header">
+                        <h2>
+                            <i class="fa-solid fa-layer-group"></i> 
+                            Inspetor da Fronteira (<span id="structTypeName">Fila FIFO</span>)
+                        </h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="struct-visualizer-container">
+                            <div class="struct-header-info" id="structHeaderInfo">
+                                Estrutura usada para armazenar nós descobertos mas ainda não expandidos.
+                            </div>
+                            
+                            <!-- REPRESENTAÇÃO VISUAL DA FRONTEIRA -->
+                            <div id="frontierContainer" class="frontier-list-view">
+                                <div class="empty-state">Nenhum nó na fronteira. Inicie a busca.</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- INSPETOR DO CONJUNTO FECHADO (VISITADOS) -->
+                <section class="card visited-card">
+                    <div class="card-header">
+                        <h2><i class="fa-solid fa-clipboard-check"></i> Conjunto Fechado (Visitados)</h2>
+                    </div>
+                    <div class="card-body">
+                        <div id="visitedContainer" class="visited-chips-view">
+                            <span class="empty-state-sm">Nenhum nó visitado ainda.</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- EXPLICAÇÃO E LOG DIDÁTICO DO PASSO ATUAL -->
+                <section class="card log-card">
+                    <div class="card-header">
+                        <h2><i class="fa-solid fa-book-open-reader"></i> Diário de Exploração de Kip</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="action-highlight" id="actionTitle">
+                            Aguardando início...
+                        </div>
+                        <p class="action-description" id="actionDescription">
+                            Selecione um algoritmo (BFS, DFS ou UCS) e clique em <strong>Iniciar</strong> ou <strong>Avançar</strong> para observar a exploração do grafo.
+                        </p>
+
+                        <div class="algo-explanation-box" id="algoExplanationBox">
+                            <strong><i class="fa-solid fa-lightbulb"></i> Conceito Pedagógico:</strong>
+                            <p id="conceptText">
+                                O BFS explora o grafo em camadas circulares a partir da origem. Garante o menor número de passos até o objetivo.
+                            </p>
+                        </div>
+                    </div>
+                </section>
+            </aside>
+        </main>
+    </div>
+
+    <!-- CARREGAMENTO DOS SCRIPTS JS -->
+    <script src="js/grid.js"></script>
+    <script src="js/algorithms.js"></script>
+    <script src="js/inspector.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
