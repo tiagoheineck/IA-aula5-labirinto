@@ -51,6 +51,10 @@ document.addEventListener('DOMContentLoaded', () => {
             stepsHistory = SearchAlgorithms.runDFS(mazeGrid);
         } else if (currentAlgo === 'ucs') {
             stepsHistory = SearchAlgorithms.runUCS(mazeGrid);
+        } else if (currentAlgo === 'greedy') {
+            stepsHistory = SearchAlgorithms.runGreedy(mazeGrid);
+        } else if (currentAlgo === 'astar') {
+            stepsHistory = SearchAlgorithms.runAStar(mazeGrid);
         }
         currentStepIndex = 0;
     }

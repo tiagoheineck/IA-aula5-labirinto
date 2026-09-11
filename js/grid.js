@@ -109,6 +109,9 @@ class MazeGrid {
             case 'dfstrap':
                 this.loadDfsTrapPreset();
                 break;
+            case 'greedytrap':
+                this.loadGreedyTrapPreset();
+                break;
             case 'custom':
             default:
                 this.loadDefaultBorderPreset();
@@ -210,6 +213,32 @@ class MazeGrid {
 
         for (const [r, c] of walls) {
             this.setCellType(r, c, 'wall');
+        }
+    }
+
+    loadGreedyTrapPreset() {
+        // Armadilha para Busca Gulosa (Greedy Trap: Gulosa vs A*)
+        // Início (4, 1), Meta (4, 13)
+        // Caminho Reto (Linha 4): Possui h(n) muito baixo em direção à meta, mas está forrado de Terrenos de Custo 5!
+        // Caminho Superior (Linha 1): Faz uma curva ao redor com CUSTO 1.
+        // A Busca Gulosa cai no caminho direto com custo alto, enquanto A* calcula f=g+h e escolhe o caminho ótimo.
+        this.loadDefaultBorderPreset();
+        this.setCellType(4, 1, 'start');
+        this.setCellType(4, 13, 'goal');
+
+        // Paredes formando corredores
+        const walls = [
+            [2, 3], [2, 4], [2, 5], [2, 6], [2, 7], [2, 8], [2, 9], [2, 10], [2, 11],
+            [6, 3], [6, 4], [6, 5], [6, 6], [6, 7], [6, 8], [6, 9], [6, 10], [6, 11],
+        ];
+
+        for (const [r, c] of walls) {
+            this.setCellType(r, c, 'wall');
+        }
+
+        // Terreno Pesado (Custo 5) em linha reta para atrair a busca Gulosa
+        for (let c = 2; c <= 12; c++) {
+            this.setCellType(4, c, 'weight');
         }
     }
 }

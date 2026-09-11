@@ -372,4 +372,280 @@ class SearchAlgorithms {
 
         return steps;
     }
+
+    /**
+     * Função Heurística: Distância de Manhattan (Grade 4 Direções)
+     * h(n) = |x - goal.x| + |y - goal.y|
+     */
+    static heuristic(x, y, goalX, goalY) {
+        return Math.abs(x - goalX) + Math.abs(y - goalY);
+    }
+
+    /**
+     * 4. BUSCA GULOSA (Greedy Best-First Search)
+     * Utiliza Fila de Prioridade ordenada apenas por h(n) (Estimativa Heurística)
+     */
+    static runGreedy(mazeGrid) {
+        const steps = [];
+        const start = mazeGrid.start;
+        const goal = mazeGrid.goal;
+
+        const startH = this.heuristic(start.x, start.y, goal.x, goal.y);
+        let priorityQueue = [{
+            x: start.x,
+            y: start.y,
+            g: 0,
+            h: startH,
+            f: startH,
+            parent: null
+        }];
+        const visited = new Set();
+
+        let stepNumber = 0;
+        let nodesExpandedCount = 0;
+
+        steps.push({
+            stepNumber: 0,
+            currentNode: null,
+            frontier: priorityQueue.map(n => ({ ...n })),
+            visited: new Set(visited),
+            nodesExpandedCount: 0,
+            actionTitle: "Início da Busca Gulosa (Greedy Best-First)",
+            actionDescription: `Kip (Haw) está no Posto C (${start.x}, ${start.y}) com estimativa heurística h(n) = ${startH}.`,
+            conceptText: "A Busca Gulosa escolhe sempre o nó da Fronteira que parece estar mais próximo da Meta (menor h(n)). É muito rápida, porém gananciosa: ignora o custo g(n) do caminho percorrido!",
+            isGoal: false,
+            path: []
+        });
+
+        while (priorityQueue.length > 0) {
+            stepNumber++;
+
+            // Ordena por h(n) crescente. Em caso de empate, menor g(n)
+            priorityQueue.sort((a, b) => a.h === b.h ? a.g - b.g : a.h - b.h);
+            const current = priorityQueue.shift();
+            const key = this.nodeKey(current.x, current.y);
+
+            if (visited.has(key)) {
+                continue;
+            }
+            visited.add(key);
+            nodesExpandedCount++;
+
+            // Checagem de meta
+            if (current.x === goal.x && current.y === goal.y) {
+                const finalPath = this.reconstructPath(current);
+                steps.push({
+                    stepNumber,
+                    currentNode: current,
+                    frontier: priorityQueue.map(n => ({ ...n })),
+                    visited: new Set(visited),
+                    nodesExpandedCount,
+                    actionTitle: "🧀 META ENCONTRADA! (Posto N)",
+                    actionDescription: `Kip alcançou o Posto N (${goal.x}, ${goal.y}) guiado pela heurística h(n)! Custo acumulado g(n) = ${current.g}.`,
+                    conceptText: "A Busca Gulosa encontrou a meta guiando-se pela distância em linha reta (Manhattan). Note que ela pode ter passado por caminhos difíceis sem perceber!",
+                    isGoal: true,
+                    path: finalPath
+                });
+                break;
+            }
+
+            // Expansão dos vizinhos
+            const neighbors = mazeGrid.getNeighbors(current.x, current.y);
+            const addedNeighbors = [];
+
+            for (const n of neighbors) {
+                const nKey = this.nodeKey(n.x, n.y);
+                if (!visited.has(nKey)) {
+                    const hCost = this.heuristic(n.x, n.y, goal.x, goal.y);
+                    const gCost = current.g + n.cost;
+                    const neighborNode = {
+                        x: n.x,
+                        y: n.y,
+                        g: gCost,
+                        h: hCost,
+                        f: hCost,
+                        parent: current
+                    };
+
+                    // Insere na fila de prioridade
+                    priorityQueue.push(neighborNode);
+                    addedNeighbors.push(`(${n.x}, ${n.y}) [h=${hCost}]`);
+                }
+            }
+
+            // Reordena
+            priorityQueue.sort((a, b) => a.h === b.h ? a.g - b.g : a.h - b.h);
+
+            steps.push({
+                stepNumber,
+                currentNode: current,
+                frontier: priorityQueue.map(n => ({ ...n })),
+                visited: new Set(visited),
+                nodesExpandedCount,
+                actionTitle: `Expandindo nó com menor h(n) = ${current.h} em (${current.x}, ${current.y})`,
+                actionDescription: addedNeighbors.length > 0
+                    ? `Expandiu (${current.x}, ${current.y}) [h=${current.h}]. Inseriu vizinhos na Fila de Prioridade por h(n): ${addedNeighbors.join(', ')}.`
+                    : `Expandiu (${current.x}, ${current.y}) [h=${current.h}]. Beco sem saída ou vizinhos já visitados.`,
+                conceptText: "Note como a Busca Gulosa se atrai pelas posições com MENOR distância de Manhattan h(n) até o queijo, sem considerar o custo das rotas.",
+                isGoal: false,
+                path: this.reconstructPath(current)
+            });
+        }
+
+        if (steps[steps.length - 1].isGoal === false) {
+            steps.push({
+                stepNumber: stepNumber + 1,
+                currentNode: null,
+                frontier: [],
+                visited: new Set(visited),
+                nodesExpandedCount,
+                actionTitle: "❌ Nenhum caminho encontrado",
+                actionDescription: "A Fila de Prioridade esvaziou sem alcançar o Posto N.",
+                conceptText: "A busca heurística não encontrou caminhos válidos até a meta.",
+                isGoal: false,
+                path: []
+            });
+        }
+
+        return steps;
+    }
+
+    /**
+     * 5. BUSCA A* (A-Star Search)
+     * Utiliza Fila de Prioridade ordenada por f(n) = g(n) + h(n)
+     */
+    static runAStar(mazeGrid) {
+        const steps = [];
+        const start = mazeGrid.start;
+        const goal = mazeGrid.goal;
+
+        const startH = this.heuristic(start.x, start.y, goal.x, goal.y);
+        let priorityQueue = [{
+            x: start.x,
+            y: start.y,
+            g: 0,
+            h: startH,
+            f: startH,
+            parent: null
+        }];
+        const visited = new Set();
+
+        const gCosts = new Map();
+        gCosts.set(this.nodeKey(start.x, start.y), 0);
+
+        let stepNumber = 0;
+        let nodesExpandedCount = 0;
+
+        steps.push({
+            stepNumber: 0,
+            currentNode: null,
+            frontier: priorityQueue.map(n => ({ ...n })),
+            visited: new Set(visited),
+            nodesExpandedCount: 0,
+            actionTitle: "Início da Busca A* (Estrela)",
+            actionDescription: `Kip (Haw) está no Posto C (${start.x}, ${start.y}) com g=0, h=${startH} ➔ f(n) = ${startH}.`,
+            conceptText: "O A* combina o custo real acumulado g(n) (UCS) com a estimativa heurística h(n) (Gulosa): f(n) = g(n) + h(n). É o algoritmo ideal: EFICIENTE e ÓTIMO!",
+            isGoal: false,
+            path: []
+        });
+
+        while (priorityQueue.length > 0) {
+            stepNumber++;
+
+            // Ordena por f(n) crescente. Desempate por menor h(n)
+            priorityQueue.sort((a, b) => a.f === b.f ? a.h - b.h : a.f - b.f);
+            const current = priorityQueue.shift();
+            const key = this.nodeKey(current.x, current.y);
+
+            if (visited.has(key)) {
+                continue;
+            }
+            visited.add(key);
+            nodesExpandedCount++;
+
+            // Checagem de meta ao expandir
+            if (current.x === goal.x && current.y === goal.y) {
+                const finalPath = this.reconstructPath(current);
+                steps.push({
+                    stepNumber,
+                    currentNode: current,
+                    frontier: priorityQueue.map(n => ({ ...n })),
+                    visited: new Set(visited),
+                    nodesExpandedCount,
+                    actionTitle: "🧀 META ENCONTRADA! (Posto N)",
+                    actionDescription: `Kip alcançou o Posto N com CUSTO ÓTIMO g(n) = ${current.g} e f(n) = ${current.f}!`,
+                    conceptText: `O A* garante encontrar o caminho com menor custo total (${current.g}), expandindo menos nós que o UCS graças ao direcionamento da heurística h(n)!`,
+                    isGoal: true,
+                    path: finalPath
+                });
+                break;
+            }
+
+            // Expansão dos vizinhos
+            const neighbors = mazeGrid.getNeighbors(current.x, current.y);
+            const addedNeighbors = [];
+
+            for (const n of neighbors) {
+                const nKey = this.nodeKey(n.x, n.y);
+                const tentativeG = current.g + n.cost;
+                const hCost = this.heuristic(n.x, n.y, goal.x, goal.y);
+                const fCost = tentativeG + hCost;
+
+                if (!visited.has(nKey)) {
+                    const existingG = gCosts.get(nKey);
+                    if (existingG === undefined || tentativeG < existingG) {
+                        gCosts.set(nKey, tentativeG);
+                        const neighborNode = {
+                            x: n.x,
+                            y: n.y,
+                            g: tentativeG,
+                            h: hCost,
+                            f: fCost,
+                            parent: current
+                        };
+
+                        // Se já existia na fronteira com custo g maior, substitui
+                        priorityQueue = priorityQueue.filter(p => this.nodeKey(p.x, p.y) !== nKey);
+                        priorityQueue.push(neighborNode);
+                        addedNeighbors.push(`(${n.x}, ${n.y}) [f=${fCost} (g=${tentativeG}, h=${hCost})]`);
+                    }
+                }
+            }
+
+            // Reordena por f(n)
+            priorityQueue.sort((a, b) => a.f === b.f ? a.h - b.h : a.f - b.f);
+
+            steps.push({
+                stepNumber,
+                currentNode: current,
+                frontier: priorityQueue.map(n => ({ ...n })),
+                visited: new Set(visited),
+                nodesExpandedCount,
+                actionTitle: `Expandindo nó de menor f(n) = ${current.f} (g=${current.g}, h=${current.h}) em (${current.x}, ${current.y})`,
+                actionDescription: addedNeighbors.length > 0
+                    ? `Expandiu (${current.x}, ${current.y}) [f=${current.f}]. Inseriu vizinhos na Fila de Prioridade ordenados por f=g+h: ${addedNeighbors.join(', ')}.`
+                    : `Expandiu (${current.x}, ${current.y}) [f=${current.f}]. Nenhum vizinho com f(n) melhor inserido.`,
+                conceptText: "Veja como o A* equilibra o custo percorrido g(n) e a estimativa h(n). Ele evita explorar longe do objetivo sem ignorar os custos dos terrenos pesados.",
+                isGoal: false,
+                path: this.reconstructPath(current)
+            });
+        }
+
+        if (steps[steps.length - 1].isGoal === false) {
+            steps.push({
+                stepNumber: stepNumber + 1,
+                currentNode: null,
+                frontier: [],
+                visited: new Set(visited),
+                nodesExpandedCount,
+                actionTitle: "❌ Nenhum caminho encontrado",
+                actionDescription: "A Fila de Prioridade esvaziou sem alcançar a meta.",
+                conceptText: "Todas as alternativas de menor f(n) foram exploradas sem sucesso.",
+                isGoal: false,
+                path: []
+            });
+        }
+
+        return steps;
+    }
 }

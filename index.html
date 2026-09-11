@@ -20,7 +20,7 @@
                     <span class="cheese-icon">🧀</span>
                     <div>
                         <h1>Quem Mexeu no Meu Queijo?</h1>
-                        <p class="subtitle">Laboratório Didático de Inteligência Artificial — Busca Não Informada (BFS, DFS, UCS)</p>
+                        <p class="subtitle">Laboratório Didático de Inteligência Artificial — Busca Não Informada & Informada (BFS, DFS, UCS, Gulosa, A*)</p>
                     </div>
                 </div>
                 <div class="book-quote-card" id="quoteCard">
@@ -52,6 +52,16 @@
                         <strong>UCS</strong>
                         <small>Custo Uniforme</small>
                     </button>
+                    <button class="btn-algo" data-algo="greedy">
+                        <span class="algo-badge">h(n)</span>
+                        <strong>Gulosa</strong>
+                        <small>Greedy</small>
+                    </button>
+                    <button class="btn-algo" data-algo="astar">
+                        <span class="algo-badge">g+h</span>
+                        <strong>A*</strong>
+                        <small>Estrela</small>
+                    </button>
                 </div>
             </div>
 
@@ -62,7 +72,8 @@
                     <option value="classic">1. O Labirinto Clássico do Livro (Posto C ➔ Posto N)</option>
                     <option value="terrain">2. Terreno Difícil (BFS vs UCS - Passo vs Custo)</option>
                     <option value="dfstrap">3. A Armadilha de Profundidade (DFS Trap)</option>
-                    <option value="custom">4. Labirinto Personalizado (Desenhar)</option>
+                    <option value="greedytrap">4. Armadilha da Heurística (Gulosa vs A*)</option>
+                    <option value="custom">5. Labirinto Personalizado (Desenhar)</option>
                 </select>
             </div>
 

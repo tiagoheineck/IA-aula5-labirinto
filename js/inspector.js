@@ -59,7 +59,7 @@ class VisualInspector {
             for (const item of currentStepState.frontier) {
                 const key = `${item.x},${item.y}`;
                 frontierSet.add(key);
-                frontierCostMap.set(key, item.g);
+                frontierCostMap.set(key, item);
             }
         }
 
@@ -106,11 +106,18 @@ class VisualInspector {
                         cellEl.innerHTML = '🐀';
                     } else if (frontierSet.has(cellKey)) {
                         cellEl.classList.add('cell-frontier');
-                        if (frontierCostMap.has(cellKey) && frontierCostMap.get(cellKey) !== undefined) {
+                        const item = frontierCostMap.get(cellKey);
+                        if (item) {
                             const badge = document.createElement('span');
                             badge.classList.add('cell-cost-badge');
-                            badge.textContent = `g:${frontierCostMap.get(cellKey)}`;
-                            cellEl.appendChild(badge);
+                            if (item.f !== undefined && item.h !== undefined && item.f !== item.h) {
+                                badge.textContent = `f:${item.f}`;
+                            } else if (item.h !== undefined) {
+                                badge.textContent = `h:${item.h}`;
+                            } else if (item.g !== undefined) {
+                                badge.textContent = `g:${item.g}`;
+                            }
+                            if (badge.textContent) cellEl.appendChild(badge);
                         }
                     } else if (visitedSet.has(cellKey)) {
                         cellEl.classList.add('cell-visited');
@@ -179,6 +186,12 @@ class VisualInspector {
         } else if (algoType === 'ucs') {
             this.structTypeName.textContent = "Fila de Prioridade g(n)";
             this.structHeaderInfo.textContent = "Ordenado pelo Custo Acumulado g(n) Menor ➔ Maior";
+        } else if (algoType === 'greedy') {
+            this.structTypeName.textContent = "Fila de Prioridade h(n) [Heurística]";
+            this.structHeaderInfo.textContent = "Ordenado pela Distância de Manhattan h(n) até o Queijo";
+        } else if (algoType === 'astar') {
+            this.structTypeName.textContent = "Fila de Prioridade f(n) = g(n) + h(n)";
+            this.structHeaderInfo.textContent = "Ordenado por f(n) = Custo Real g(n) + Estimativa h(n)";
         }
 
         if (frontierArray.length === 0) {
@@ -200,11 +213,15 @@ class VisualInspector {
             let badgeText = `(${item.x}, ${item.y})`;
             if (algoType === 'ucs') {
                 badgeText += ` g:${item.g}`;
+            } else if (algoType === 'greedy') {
+                badgeText += ` h:${item.h}`;
+            } else if (algoType === 'astar') {
+                badgeText += ` f:${item.f} (g:${item.g}, h:${item.h})`;
             }
 
             let label = "";
             if (index === 0) {
-                label = algoType === 'dfs' ? " [TOPO]" : (algoType === 'bfs' ? " [PRÓXIMO]" : " [MENOR CUSTO]");
+                label = algoType === 'dfs' ? " [TOPO]" : (algoType === 'bfs' ? " [PRÓXIMO]" : " [MELHOR]");
             }
 
             itemEl.innerHTML = `<span>${badgeText}${label}</span>`;
